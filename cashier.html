@@ -1,0 +1,387 @@
+<?php
+session_start();
+if (!isset($_SESSION['username'])) {
+    header("Location: loginRegister.html");
+    exit;
+}
+// Ensure only cashiers can access this page - redirect admin to dashboard  
+if ($_SESSION['role'] !== 'cashier') {
+    header("Location: index.php");
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cashier (Kape Timplado's)</title>
+    <link rel="icon" href="assest/icon/icons8-coffee-shop-64.png">
+    <link rel="stylesheet" href="css/Dashboard.css">
+    <link rel="stylesheet" href="css/Cashier.css">
+    <link rel="stylesheet" href="css/Products.css">
+    <link rel="stylesheet" href="css/Orders.css">
+    <link rel="stylesheet" href="css/Closeout.css">
+    
+    <!-- Ionicons for icons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+</head>
+<body class="cashier-mode">
+    <div id="container" class="container">
+        <!-- Navigation -->
+        <div class="navigation" id="navigation">
+            <ul>
+                <li>
+                    <a href="#" >
+                        <span class="icon"><img src="assest/image/logo.png" class="logo"></span>
+                        <span class="title" style="font-size: 1.5em;font-weight: 500; margin-top: 15px;">Cashier</span>
+                    </a>
+                </li>
+                <li class="hovered">
+                    <a href="#" id="ProductsForm-button">
+                        <span class="icon"><ion-icon name="fast-food-outline"></ion-icon></span>
+                        <span class="title">Products</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" id="OrdersForm-button">
+                        <span class="icon"><ion-icon name="receipt-outline"></ion-icon></span>
+                        <span class="title">Orders</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" id="CloseoutForm-button">
+                        <span class="icon"><ion-icon name="calculator-outline"></ion-icon></span>
+                        <span class="title">Close-Out</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" id="SignOutForm-button">
+                        <span class="icon"><ion-icon name="log-out-outline"></ion-icon></span>
+                        <span class="title">Sign Out</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main">
+            <!-- Top Bar -->
+            <div class="topbar">
+                <div class="toggle" id="toggle">
+                    <ion-icon name="menu-outline"></ion-icon>
+                </div>
+                <div class="search">
+                    <label>
+                        <input type="text" placeholder="Search...">
+                        <ion-icon name="search-outline"></ion-icon>
+                    </label>
+                </div>
+                <div class="user-container">
+                    <img src="assest/image/kapetimpladosbg.jpg" class="imgs" alt="">
+                    <div id="userGreeting" class="user-greeting">
+                        Hello, <?php echo htmlspecialchars($_SESSION['username']); ?> (Cashier)!
+                    </div>
+                    <button id="logoutBtn">Sign Out</button>
+                </div>
+            </div>
+
+            <!-- Products Tab (Default for cashier) -->
+            <section id="ProductsForm" style="display:block;">
+                <div class="pos-layout">
+                    <!-- Menu Section -->
+                    <div class="menu-section">
+                        <div class="menu-header">
+                            <div class="search-container">
+                                <input type="text" id="productSearch" placeholder="Search product..." class="search-input">
+                            </div>
+                            <div class="filter-container">
+                                <select id="categoryFilter" class="category-filter">
+                                    <option value="">All</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="products-grid" id="productsGrid">
+                            <!-- Products will be loaded here -->
+                        </div>
+                    </div>
+                    
+                    <!-- Cart Section -->
+                    <div class="cart-section">
+                        <div class="cart-header">
+                            <h3>Cart</h3>
+                        </div>
+                        
+                        <div class="cart-items" id="cartItems">
+                            <!-- Cart items will be displayed here -->
+                        </div>
+                        
+                        <div class="cart-summary">
+                            <div class="cart-total">
+                                <span>Total: </span>
+                                <span id="cartTotal">₱0.00</span>
+                            </div>
+                            <button class="checkout-btn" id="checkoutBtn">
+                                Checkout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Orders Tab -->
+            <section id="OrdersForm" style="display:none;">
+                <div class="orders-root">
+                    <div class="orders-header">
+                        <h1 class="orders-title">📋 Orders </h1>
+                    </div>
+
+                    <!-- Order Filters -->
+                    <div class="orders-filters">
+                        <div class="filter-row">
+                            <button id="refreshOrdersBtn" class="btn-secondary" onclick="loadOrders()">
+                                <ion-icon name="refresh-outline"></ion-icon>
+                                Refresh
+                            </button>
+                            <input type="text" id="orderSearch" placeholder="Search orders..." class="filter-input">
+                            <select id="orderStatusFilter" class="filter-select">
+                                <option value="">All Orders</option>
+                                <option value="pending">Pending</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="orders-table-container">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Items</th>
+                                    <th>Total Amount</th>
+                                    <th>Payment Method</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody">
+                                <!-- Orders will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Close-Out Tab -->
+            <section id="CloseoutForm" style="display:none;">
+                <div class="closeout-root">
+                    <div class="closeout-header">
+                        <h1 class="closeout-title">💰 Close-Out </h1>
+                    </div>
+
+                    <!-- Sales Summary -->
+                    <div class="closeout-summary">
+                        <div class="summary-grid">
+                            <div class="summary-card">
+                                <div class="summary-label">Total Orders</div>
+                                <div id="closeoutTotalOrders" class="summary-value">0</div>
+                            </div>
+                            <div class="summary-card">
+                                <div class="summary-label">Gross Sales</div>
+                                <div id="closeoutGrossSales" class="summary-value">₱0.00</div>
+                            </div>
+                            <div class="summary-card">
+                                <div class="summary-label">Total Discounts</div>
+                                <div id="closeoutTotalDiscounts" class="summary-value">₱0.00</div>
+                            </div>
+                            <div class="summary-card">
+                                <div class="summary-label">Net Sales</div>
+                                <div id="closeoutNetSales" class="summary-value">₱0.00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cash Reconciliation -->
+                    <div class="cash-reconciliation">
+                        <h3>Cash Reconciliation</h3>
+                        <div class="reconciliation-form">
+                            <div class="form-group">
+                                <label for="totalCashCounted">Cash Counted:</label>
+                                <input type="number" id="totalCashCounted" step="0.01" class="form-input">
+                            </div>
+                            <div class="form-group">
+                                <label for="closeoutNotes">Notes:</label>
+                                <textarea id="closeoutNotes" rows="3" class="form-input"></textarea>
+                            </div>
+                        </div>
+                        <div class="reconciliation-summary">
+                            <div class="reconciliation-row">
+                                <span class="reconciliation-label">Expected Cash:</span>
+                                <span id="expectedCash" class="reconciliation-value">₱0.00</span>
+                            </div>
+                            <div class="reconciliation-row">
+                                <span class="reconciliation-label">Over/Short:</span>
+                                <span id="overShortAmount" class="reconciliation-value">₱0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Close-Out Actions -->
+                    <div class="closeout-actions">
+                        <button id="generateReportBtn" class="btn-closeout">Generate Report</button>
+                        <button id="printReportBtn" class="btn-secondary">Print Report</button>
+                    </div>
+
+                    <!-- Report Display -->
+                    <div id="reportDiv" class="closeout-report" style="display:none;">
+                        <h3>End of Shift Report</h3>
+                        <div id="reportContent">
+                            <!-- Report content will be displayed here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="js/Navigation.js"></script>
+    <script src="js/CashierNavigation.js"></script>
+    <script src="js/Products.js"></script>
+    <script src="js/ProductSync.js"></script>
+    <script src="js/POS.js"></script>
+    <script src="js/CashierOrders.js"></script>
+    <script src="js/CashierPOS.js"></script>
+    <script src="js/CashierOrdersManagement.js"></script>
+
+    <script>
+        // Cashier-specific navigation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load products on page load
+            loadProducts();
+            
+            // Setup navigation
+            setupCashierNavigation();
+        });
+
+        function setupCashierNavigation() {
+            // Navigation button handlers
+            document.getElementById('ProductsForm-button')?.addEventListener('click', () => showSection('ProductsForm'));
+            document.getElementById('OrdersForm-button')?.addEventListener('click', () => showSection('OrdersForm'));
+            document.getElementById('CloseoutForm-button')?.addEventListener('click', () => showSection('CloseoutForm'));
+            document.getElementById('SignOutForm-button')?.addEventListener('click', () => signOut());
+            
+            // Logout button
+            document.getElementById('logoutBtn')?.addEventListener('click', () => signOut());
+        }
+
+        function showSection(sectionId) {
+            // Hide all sections
+            document.querySelectorAll('section').forEach(section => {
+                section.style.display = 'none';
+            });
+            
+            // Show selected section
+            document.getElementById(sectionId).style.display = 'block';
+            
+            // Update navigation active state
+            document.querySelectorAll('.navigation ul li').forEach(li => {
+                li.classList.remove('hovered');
+            });
+            
+            // Add active class to clicked button
+            const button = document.querySelector(`#${sectionId}-button`);
+            if (button) {
+                button.closest('li').classList.add('hovered');
+            }
+        }
+
+        function signOut() {
+            if (confirm('Are you sure you want to sign out?')) {
+                fetch('db/logout.php', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('Logout successful:', data.message);
+                        // Redirect to login page after successful logout
+                        window.location.href = 'loginRegister.html';
+                    })
+                    .catch(error => {
+                        console.error('Logout error:', error);
+                        // Still redirect even if there's an error
+                        window.location.href = 'loginRegister.html';
+                    });
+            }
+        }
+
+
+        // Load products for POS
+        async function loadProducts() {
+            try {
+                const response = await fetch('db/products_get.php');
+                const data = await response.json();
+                
+                if (data.products) {
+                    renderProducts(data.products);
+                    loadCategories();
+                }
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        function renderProducts(products) {
+            const productsGrid = document.getElementById('productsGrid');
+            if (!productsGrid) return;
+            
+            productsGrid.innerHTML = products.map(product => `
+                <div class="product-card" data-product-id="${product.productID}">
+                    <div class="product-image">
+                        <img src="${product.image_url || 'assest/image/no-image.png'}" alt="${product.name}">
+                    </div>
+                    <div class="product-info">
+                        <h3 class="product-name">${product.name}</h3>
+                        <div class="product-sizes">
+                            ${product.sizes ? product.sizes.map(size => `
+                                <button class="size-btn" data-price="${size.price}">
+                                    ${size.size_label} - ₱${size.price}
+                                </button>
+                            `).join('') : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Add click handlers for size buttons
+            productsGrid.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => addToOrder(btn));
+            });
+        }
+
+        async function loadCategories() {
+            try {
+                const response = await fetch('db/categories_getAll.php');
+                const categories = await response.json();
+                
+                const categoryFilter = document.getElementById('categoryFilter');
+                if (categoryFilter) {
+                    categoryFilter.innerHTML = '<option value="">All Categories</option>' +
+                        categories.map(cat => `<option value="${cat.categoryID}">${cat.categoryName}</option>`).join('');
+                }
+            } catch (error) {
+                console.error('Error loading categories:', error);
+            }
+        }
+
+        function addToOrder(button) {
+            // Add product to order logic
+            console.log('Adding to order:', button);
+        }
+    </script>
+</body>
+</html>
